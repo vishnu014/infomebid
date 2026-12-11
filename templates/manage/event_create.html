@@ -1,0 +1,32 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}New auction{% endblock %}
+{% block page_title %}Create an auction{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" class="tb-card"><div class="tb-card-body">
+      {% csrf_token %}
+      {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+      {% include "manage/_field.html" with field=form.name %}
+      <div class="row">
+        <div class="col-md-6">{% include "manage/_field.html" with field=form.team_count %}</div>
+        <div class="col-md-6">{% include "manage/_field.html" with field=form.expected_members %}</div>
+        <div class="col-md-6">{% include "manage/_field.html" with field=form.initial_budget %}</div>
+        <div class="col-md-6">{% include "manage/_field.html" with field=form.smaller_team %}</div>
+      </div>
+      <button class="btn btn-tb btn-lg"><i class="bi bi-rocket-takeoff"></i> Create auction</button>
+    </div></form>
+  </div>
+  <div class="col-lg-5">
+    <div class="tb-card"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-info-circle"></i> What happens next</div>
+      <ol class="mb-0 ps-3">
+        <li class="mb-2">Teams are created with the <b>Electric Blue</b>, <b>Crimson Red</b> and <b>Emerald Green</b> themes (customisable).</li>
+        <li class="mb-2">Capacity is split evenly – 47 members over 3 teams gives <b>16 + 16 + 15</b> (17, 17 and 16 including captains).</li>
+        <li class="mb-2">Assign captain logins, then import members from Excel with photos.</li>
+        <li>Fine-tune bidding, timer and premium rules in <b>Settings</b>, then go live from the control room.</li>
+      </ol>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

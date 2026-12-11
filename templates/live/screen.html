@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ event.name }} – Live{% endblock %}
+{% block body %}
+<div class="live" id="live" data-event="{{ event.id }}">
+  <header class="l-head">
+    <span class="brand"><img src="{% static 'img/logo.svg' %}" alt=""><b>Team<span>Bid</span></b></span>
+    <div class="ms-2"><div class="l-title" id="eventName">{{ event.name }}</div></div>
+    <span class="stage-pill" id="stagePill">Starting soon</span>
+    <div class="l-progress">
+      <div class="d-flex justify-content-between muted" style="font-size:.75em"><span>Members placed</span><span><b class="num text-white" id="progTxt">0 / 0</b></span></div>
+      <div class="bar"><span id="progBar" style="width:0"></span></div>
+    </div>
+    <span class="tb-conn" id="conn">…</span>
+    <button class="icon-btn" id="soundBtn" title="Sound (M)" aria-label="Toggle sound"><i class="bi bi-volume-up-fill"></i></button>
+    <button class="icon-btn" id="motionBtn" title="Reduce animations" aria-label="Toggle animations"><i class="bi bi-magic"></i></button>
+    <button class="icon-btn" id="fsBtn" title="Fullscreen (F)" aria-label="Fullscreen"><i class="bi bi-arrows-fullscreen"></i></button>
+  </header>
+
+  <section class="l-main">
+    <div class="spot-card glass" id="spotCard"></div>
+    <div class="l-teams" id="teams"></div>
+  </section>
+
+  <section class="l-premium glass">
+    <div class="lbl"><i class="bi bi-gem"></i> Premium</div>
+    <div class="p-items" id="premium"></div>
+    <div class="l-counters">
+      <div><b id="cSold">0</b><small>Placed</small></div>
+      <div><b id="cPool">0</b><small>Waiting</small></div>
+      <div><b id="cPrem" style="color:#ffe08a">0</b><small>Premium</small></div>
+    </div>
+  </section>
+</div>
+
+<div class="ov dim" id="ovReveal"><div class="reveal-box" id="revealBox"><div class="eyebrow mb-3" style="font-size:1.2em">Random draw</div><div class="slot" id="revealSlot"></div><div class="rname" id="revealName"></div></div></div>
+<div class="ov dim" id="ovCongrats"><div class="congrats" id="congrats"></div></div>
+<div class="ov dim" id="ovPremium"><div class="prem-reveal"><div class="gold-card" id="goldCard"></div></div></div>
+<div class="ov dim" id="ovShuffle"><div class="sh-stage"><div class="title">Shuffling the teams</div><div class="sh-card" id="shCard"></div><div class="sh-count" id="shCount"></div></div></div>
+<div class="final" id="final"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/confetti.browser.js' %}"></script>
+<script src="{% static 'js/live.js' %}"></script>
+{% endblock %}

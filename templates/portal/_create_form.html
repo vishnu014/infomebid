@@ -1,0 +1,10 @@
+<form class="create-form text-start">
+  <div class="mb-2"><label class="form-label">Auction name</label><input name="name" class="form-control" placeholder="Office Premier League 2026" required></div>
+  <div class="row g-2 mb-3">
+    <div class="col-3"><label class="form-label">Teams</label><input name="team_count" type="number" min="2" max="6" value="3" class="form-control"></div>
+    <div class="col-3"><label class="form-label">Members</label><input name="expected_members" type="number" min="1" value="47" class="form-control"></div>
+    <div class="col-3"><label class="form-label">Points</label><input name="initial_budget" type="number" min="1" value="200" class="form-control"></div>
+    <div class="col-3"><label class="form-label">Premium</label><input name="premium_threshold" type="number" min="2" value="15" class="form-control"></div>
+  </div>
+  <button class="btn btn-tb w-100"><i class="bi bi-rocket-takeoff"></i> Create auction</button>
+</form>

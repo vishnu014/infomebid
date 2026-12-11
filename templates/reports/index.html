@@ -1,0 +1,50 @@
+{% extends "manage/base_manage.html" %}{% load teambid static %}
+{% block title %}Reports{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}Reports &amp; exports{% endblock %}
+{% block topbar_actions %}<a href="{% url 'reports:export' event.id 'full' %}" class="btn btn-sm btn-tb"><i class="bi bi-file-earmark-excel"></i> Complete report (.xlsx)</a>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="tb-stat" style="--accent:#e11d48"><div class="label">Points spent</div><div class="value">{{ d.stats.total|default:0 }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="tb-stat" style="--accent:#2f7bff"><div class="label">Average price</div><div class="value">{{ d.stats.avg|default:0|floatformat:1 }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="tb-stat" style="--accent:#e0a521"><div class="label">Most expensive</div><div class="value">{{ d.top.price|default:"–" }}</div><div class="small text-muted text-truncate">{{ d.top.member.full_name }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="tb-stat" style="--accent:#10b981"><div class="label">Lowest price</div><div class="value">{{ d.low.price|default:"–" }}</div><div class="small text-muted text-truncate">{{ d.low.member.full_name }}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-xl-7">
+    <div class="tb-card"><div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Report</th><th class="text-end">Download</th></tr></thead>
+      <tbody>
+      {% for key, r in reports.items %}
+      <tr><td class="fw-semibold">{{ r.0 }}</td><td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-success" href="{% url 'reports:export' event.id key %}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:print' event.id key %}" target="_blank"><i class="bi bi-printer"></i> Print</a></td></tr>
+      {% endfor %}
+      {% for t in teams %}
+      <tr><td><span class="tb-team-dot" style="--team:{{ t.color }}"></span> <b>{{ t.name }}</b> roster</td><td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-success" href="{% url 'reports:export' event.id 'team' %}?team={{ t.id }}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:print' event.id 'team' %}?team={{ t.id }}" target="_blank"><i class="bi bi-printer"></i> Print</a></td></tr>
+      {% endfor %}
+      </tbody></table></div></div>
+  </div>
+  <div class="col-xl-5">
+    <div class="tb-card"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-pie-chart"></i> Budget utilisation</div>
+      <canvas id="util" height="220"></canvas>
+      <table class="table table-sm mt-3 mb-0"><thead><tr><th>Team</th><th>Size</th><th>Spent</th><th>Left</th><th>Premium</th></tr></thead><tbody>
+      {% for t in d.teams %}<tr><td><span class="tb-team-dot" style="--team:{{ t.team.color }}"></span> {{ t.team.name }}</td><td class="tb-num">{{ t.size }}</td><td class="tb-num">{{ t.spent }}</td><td class="tb-num">{{ t.remaining }}</td><td class="small">{{ t.premium }}</td></tr>{% endfor %}
+      </tbody></table>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}
+<script src="{% static 'vendor/chart.umd.js' %}"></script>
+<script>
+new Chart(document.getElementById('util'), { type: 'doughnut',
+  data: { labels: [{% for t in d.teams %}"{{ t.team.name|escapejs }}",{% endfor %}"Unspent"],
+          datasets: [{ data: [{% for t in d.teams %}{{ t.spent }},{% endfor %}{% for t in d.teams %}{{ t.remaining }}+{% endfor %}0],
+                       backgroundColor: [{% for t in d.teams %}"{{ t.team.color }}",{% endfor %}"rgba(100,116,139,.25)"], borderWidth: 0 }] },
+  options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } } });
+</script>
+{% endblock %}

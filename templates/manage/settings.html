@@ -1,0 +1,69 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}Settings{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}Settings &amp; auction rules{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+<div class="row g-3">
+  <div class="col-xl-4">
+    <div class="tb-card mb-3"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-calendar-event"></i> Event</div>
+      {% for field in eform %}{% include "manage/_field.html" %}{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-xl-8">
+    {% if locked %}<div class="alert alert-info rounded-4"><i class="bi bi-lock"></i> Budget, starting bid and premium pricing are locked because the auction has started. Timer and increment settings can still be changed.</div>{% endif %}
+    {% for e in sform.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+    <div class="tb-card mb-3"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-coin"></i> Budget &amp; bidding</div>
+      <div class="row">
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.initial_budget %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.starting_bid %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.bid_increment %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.quick_bid_steps %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.expected_members %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.bid_cooldown_ms %}</div>
+      </div>
+    </div></div>
+    <div class="tb-card mb-3" style="border-color:#f5c542"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-gem" style="color:#e0a521"></i> Premium members</div>
+      <div class="row">
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.premium_enabled %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.protect_premium_budget %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.premium_per_team %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.premium_threshold %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.premium_price %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.premium_policy %}</div>
+      </div>
+    </div></div>
+    <div class="tb-card mb-3"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-stopwatch"></i> Countdown timer</div>
+      <div class="row">
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.countdown_seconds %}</div>
+        <div class="col-md-8">{% include "manage/_field.html" with field=sform.timer_mode %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.extend_to_seconds %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=sform.admin_extend_seconds %}</div>
+        <div class="col-md-2">{% include "manage/_field.html" with field=sform.going_once_at %}</div>
+        <div class="col-md-2">{% include "manage/_field.html" with field=sform.going_twice_at %}</div>
+        <div class="col-12">{% include "manage/_field.html" with field=sform.auto_finalize %}</div>
+      </div>
+    </div></div>
+    <button class="btn btn-tb btn-lg"><i class="bi bi-check2-circle"></i> Save settings</button>
+  </div>
+</div>
+</form>
+
+<div class="tb-card mt-4 border-danger"><div class="tb-card-body">
+  <div class="tb-card-title text-danger"><i class="bi bi-exclamation-octagon"></i> Danger zone</div>
+  <div class="d-flex flex-wrap gap-3 align-items-end">
+    <a href="{% url 'auctions:reset' event.id %}" class="btn btn-outline-danger"><i class="bi bi-arrow-counterclockwise"></i> Reset auction results…</a>
+    {% if event.status == 'draft' or event.status == 'completed' %}
+    <form method="post" action="{% url 'members:event_delete' event.id %}" class="d-flex gap-2" data-confirm="Delete '{{ event.name }}' with all teams, members and history? This cannot be undone." data-confirm-title="Delete auction" data-confirm-ok="Delete forever">
+      {% csrf_token %}
+      <input name="confirm_name" class="form-control" placeholder="Type the auction name" required>
+      <button class="btn btn-danger text-nowrap"><i class="bi bi-trash"></i> Delete auction</button>
+    </form>
+    {% endif %}
+  </div>
+</div></div>
+{% endblock %}

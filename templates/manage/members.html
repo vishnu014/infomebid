@@ -1,0 +1,93 @@
+{% extends "manage/base_manage.html" %}{% load teambid %}
+{% block title %}Members{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}Members <span class="text-muted fs-5 fw-normal">{{ counts.total }}</span>{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'members:import' event.id %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-spreadsheet"></i> Import</a>
+<a href="{% url 'members:member_add' event.id %}" class="btn btn-sm btn-tb"><i class="bi bi-person-plus"></i> Add member</a>
+{% endblock %}
+{% block content %}
+{% if counts.no_photo %}<div class="alert alert-warning rounded-4 py-2"><i class="bi bi-image"></i> {{ counts.no_photo }} member(s) have no photo. <a href="{% url 'members:photos' event.id %}">Upload photos in bulk</a> or <a href="?photo=missing">show them</a>.</div>{% endif %}
+<form method="get" class="tb-card mb-3"><div class="tb-card-body d-flex flex-wrap gap-2 align-items-center">
+  <div class="input-group" style="max-width:320px"><span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span><input name="q" value="{{ q }}" class="form-control" placeholder="Search name, ID, category…"></div>
+  <select name="status" class="form-select w-auto"><option value="">All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="category" class="form-select w-auto"><option value="">All categories</option>{% for c in categories %}<option {% if request.GET.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  <select name="team" class="form-select w-auto"><option value="">All teams</option>{% for t in teams %}<option value="{{ t.id }}" {% if request.GET.team == t.id|stringformat:'s' %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  <select name="sort" class="form-select w-auto">
+    <option value="number" {% if sort == 'number' %}selected{% endif %}>Sort: number</option><option value="name" {% if sort == 'name' %}selected{% endif %}>Sort: name</option><option value="code" {% if sort == 'code' %}selected{% endif %}>Sort: member ID</option><option value="status" {% if sort == 'status' %}selected{% endif %}>Sort: status</option><option value="price" {% if sort == 'price' %}selected{% endif %}>Sort: price</option><option value="recent" {% if sort == 'recent' %}selected{% endif %}>Sort: recently added</option>
+  </select>
+  <input type="hidden" name="view" value="{{ view }}">
+  <button class="btn btn-outline-secondary"><i class="bi bi-funnel"></i> Apply</button>
+  <div class="btn-group ms-auto" role="group" aria-label="View">
+    <a href="?{{ querystring }}&view=grid" class="btn btn-outline-secondary {% if view == 'grid' %}active{% endif %}" title="Grid"><i class="bi bi-grid-3x3-gap"></i></a>
+    <a href="?{{ querystring }}&view=table" class="btn btn-outline-secondary {% if view == 'table' %}active{% endif %}" title="Table"><i class="bi bi-list-ul"></i></a>
+  </div>
+</div></form>
+
+<form method="post" action="{% url 'members:member_bulk' event.id %}" id="bulkForm">{% csrf_token %}
+<input type="hidden" name="next" value="{{ request.get_full_path }}">
+<div id="bulkBar" class="tb-card mb-3 d-none"><div class="tb-card-body py-2 d-flex flex-wrap gap-2 align-items-center">
+  <b><span class="count">0</span> selected</b>
+  <select name="action" class="form-select form-select-sm w-auto">
+    <option value="queue">Add to upcoming queue</option><option value="unqueue">Remove from queue</option>
+    <option value="base_price">Set base price…</option><option value="category">Set category…</option><option value="delete">Delete</option>
+  </select>
+  <input name="value" class="form-control form-control-sm w-auto" placeholder="Value (price / category)">
+  <button class="btn btn-sm btn-tb">Apply to selected</button>
+</div></div>
+
+<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="selectAll"><label class="form-check-label" for="selectAll">Select all on this page</label></div>
+{% if view == 'grid' %}
+<div class="tb-member-grid">
+  {% for m in page %}
+  <div class="tb-member-card {% if m.is_premium or m.status == 'premium_hold' %}is-premium{% endif %}" style="--ring:{{ m.team.color|default:'transparent' }}">
+    <input type="checkbox" class="form-check-input member-check" name="ids" value="{{ m.id }}" aria-label="Select {{ m.full_name }}">
+    {% if m.is_premium %}<i class="bi bi-gem crown"></i>{% endif %}
+    <a href="{% url 'members:member_edit' event.id m.id %}" class="text-decoration-none text-reset">
+      {% avatar m.photo m.full_name 86 %}
+      <div class="name">{{ m.full_name }}</div>
+      <div class="meta">{{ m.member_code }}{% if m.category %} · {{ m.category }}{% endif %}</div>
+    </a>
+    <div class="mt-2"><span class="tb-badge st-{{ m.status }}">{{ m.get_status_display }}</span></div>
+    {% if m.team %}<div class="small mt-1"><span class="tb-team-dot" style="--team:{{ m.team.color }}"></span> {{ m.team.name }} · <b class="tb-num">{{ m.final_price }}</b></div>{% endif %}
+  </div>
+  {% empty %}<div class="tb-empty w-100"><i class="bi bi-people"></i>No members found.</div>{% endfor %}
+</div>
+{% else %}
+<div class="tb-card"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th></th><th>Member</th><th>ID</th><th>Category</th><th>Skill</th><th>Base</th><th>Status</th><th>Team</th><th>Price</th><th></th></tr></thead>
+  <tbody>
+  {% for m in page %}
+  <tr>
+    <td><input type="checkbox" class="form-check-input member-check" name="ids" value="{{ m.id }}" aria-label="Select {{ m.full_name }}"></td>
+    <td><div class="d-flex align-items-center gap-2">{% avatar m.photo m.full_name 36 %}<b>{{ m.full_name }}</b>{% if m.is_premium %}<i class="bi bi-gem text-warning"></i>{% endif %}</div></td>
+    <td class="tb-num">{{ m.member_code }}</td><td>{{ m.category }}</td><td>{{ m.skill }}</td><td class="tb-num">{{ m.base_price }}</td>
+    <td><span class="tb-badge st-{{ m.status }}">{{ m.get_status_display }}</span></td>
+    <td>{% if m.team %}<span class="tb-team-dot" style="--team:{{ m.team.color }}"></span> {{ m.team.name }}{% endif %}</td>
+    <td class="tb-num fw-bold">{{ m.final_price|default_if_none:"" }}</td>
+    <td class="text-end"><a href="{% url 'members:member_edit' event.id m.id %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a></td>
+  </tr>
+  {% empty %}<tr><td colspan="10" class="tb-empty">No members found.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endif %}
+</form>
+{% if page.has_other_pages %}
+<nav class="mt-3"><ul class="pagination">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ querystring }}&page={{ page.previous_page_number }}">‹</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Page {{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ querystring }}&page={{ page.next_page_number }}">›</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}
+{% block page_scripts %}
+<script>
+document.getElementById('bulkForm').addEventListener('submit', async function (e) {
+  if (this.dataset.ok) return;
+  e.preventDefault();
+  const n = TB.$$('.member-check:checked').length;
+  const sel = this.querySelector('[name=action]').value;
+  const ok = sel !== 'delete' || await TB.confirm('Delete members', `Delete ${n} selected member(s)? Members with auction history are kept.`, 'Delete');
+  if (ok) { this.dataset.ok = 1; this.submit(); }
+});
+</script>
+{% endblock %}

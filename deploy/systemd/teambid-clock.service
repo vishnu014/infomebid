@@ -1,0 +1,14 @@
+[Unit]
+Description=TeamBid server-authoritative auction clock
+After=network.target mysql.service redis-server.service
+
+[Service]
+User=teambid
+WorkingDirectory=/srv/teambid
+EnvironmentFile=/srv/teambid/.env
+ExecStart=/srv/teambid/venv/bin/python manage.py auction_clock
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

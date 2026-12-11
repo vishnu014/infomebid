@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Admin sign in{% endblock %}
+{% block body %}
+<div class="login-wrap">
+  <div class="login-card glass">
+    <div class="text-center mb-4">
+      <img src="{% static 'img/ime-badge.png' %}" alt="iME" style="height:64px">
+      <div class="mt-3"><img src="{% static 'img/infome-logo-light.png' %}" alt="INFOME Technologies LLC" style="height:42px;max-width:100%"></div>
+      <p class="muted mt-3 mb-0">Auction admin portal</p>
+    </div>
+    {% for message in messages %}<div class="alert alert-danger py-2 rounded-3">{{ message }}</div>{% endfor %}
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2 rounded-3">Incorrect username or password.</div>{% endif %}
+    <form method="post" novalidate>{% csrf_token %}
+      <div class="mb-3"><label class="form-label" for="id_username">Username</label>
+        <input type="text" name="username" id="id_username" class="form-control form-control-lg" autocomplete="username" autofocus required value="{{ form.username.value|default:'' }}"></div>
+      <div class="mb-4"><label class="form-label" for="id_password">Password</label>
+        <input type="password" name="password" id="id_password" class="form-control form-control-lg" autocomplete="current-password" required></div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-tb btn-lg w-100 py-3"><i class="bi bi-box-arrow-in-right me-1"></i> Sign in</button>
+    </form>
+    <p class="text-center mt-4 mb-0 small muted">Watching the auction? <a href="{% url 'auctions:live_latest' %}">Open the live screen</a></p>
+  </div>
+</div>
+{% endblock %}

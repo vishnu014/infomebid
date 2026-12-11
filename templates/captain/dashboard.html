@@ -1,0 +1,98 @@
+{% extends "base.html" %}{% load static teambid %}
+{% block title %}{{ team.name }} – Captain{% endblock %}
+{% block head %}<link href="{% static 'css/arena.css' %}" rel="stylesheet"><meta name="apple-mobile-web-app-capable" content="yes">{% endblock %}
+{% block body_class %}tb-arena{% endblock %}
+{% block body %}
+<div class="cap" id="cap" data-event="{{ event.id }}" data-team="{{ team.id }}" style="--team:{{ team.color }}">
+  {% csrf_token %}
+  <div class="cap-top">
+    {% team_logo team 42 %}
+    <div style="min-width:0"><div class="tname text-truncate">{{ team.name }}</div><div class="cname text-truncate">{{ captain.name }} · {{ event.name }}</div></div>
+    <span class="tb-conn ms-auto" id="conn">…</span>
+    <button class="icon-btn" id="soundBtn" aria-label="Toggle sound"><i class="bi bi-volume-up-fill"></i></button>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="icon-btn" aria-label="Sign out"><i class="bi bi-box-arrow-right"></i></button></form>
+  </div>
+
+  <section id="bid">
+    <div class="cap-budget">
+      <div class="main"><small>Available</small><b class="num" id="avail">–</b></div>
+      <div><small>Reserved</small><b class="num" id="reserved" style="color:#f5c542">–</b></div>
+      <div><small>Slots left</small><b class="num" id="slots">–</b></div>
+    </div>
+
+    <div class="cap-state neutral" id="capState"><i class="bi bi-hourglass-split"></i><span>Connecting…</span></div>
+
+    <div class="cap-lot glass" id="lotCard">
+      <div class="who">
+        <div id="lotPhoto">{% avatar None "?" 74 %}</div>
+        <div style="min-width:0">
+          <div class="eyebrow" id="lotStatus">Waiting</div>
+          <div class="mname text-truncate" id="lotName">No member on the block</div>
+          <div class="muted small text-truncate" id="lotMeta"></div>
+        </div>
+        <div class="timer" id="timer">
+          <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54"/><circle class="prog" cx="60" cy="60" r="54"/></svg>
+          <div class="val"><div><b>–</b><span>sec</span></div></div>
+        </div>
+      </div>
+      <div class="cap-bidline">
+        <div><div class="eyebrow">Current bid</div><div class="bid-amount" id="bidAmount"><span id="bidNum">0</span><small>pts</small></div></div>
+        <div class="text-end"><div class="eyebrow">Leading</div><div class="fw-bold" id="leadName">—</div></div>
+      </div>
+    </div>
+
+    <div id="premiumTrigger" class="d-none mb-2">
+      <button class="qbtn w-100" id="premiumBidBtn" style="--team:#c8961a;background:linear-gradient(135deg,#ffd86b,#e0a521);color:#2a1a00">
+        <span class="step"><i class="bi bi-gem"></i> Your premium target</span><span class="to" id="premiumBidAmt">15</span>
+      </button>
+    </div>
+    <div class="quick-grid" id="quick"></div>
+    <div class="custom-bid">
+      <input type="number" inputmode="numeric" min="1" id="customAmt" placeholder="Custom bid" aria-label="Custom bid amount">
+      <button id="customBtn">Bid</button>
+    </div>
+    <div class="cap-limit">Your maximum bid right now: <b id="maxBid">–</b> pts</div>
+  </section>
+
+  <section class="cap-section glass prem-box" id="premium">
+    <h3><i class="bi bi-gem" style="color:#f5c542"></i> Premium member</h3>
+    <div id="premiumBody" class="small muted">Loading…</div>
+  </section>
+
+  <section class="cap-section glass" id="lotHistory">
+    <h3><i class="bi bi-bar-chart-steps"></i> Live bids</h3>
+    <div id="history" class="small"></div>
+  </section>
+
+  <section class="cap-section glass" id="team">
+    <h3><i class="bi bi-people-fill"></i> My squad <span class="muted ms-auto num small" id="squadCount"></span></h3>
+    <div class="roster-list" id="roster"></div>
+  </section>
+
+  <section class="cap-section glass" id="rivals">
+    <h3><i class="bi bi-shield-shaded"></i> Teams</h3>
+    <div id="rivalList"></div>
+    <div class="muted small mt-2" id="poolInfo"></div>
+  </section>
+</div>
+
+<nav class="cap-tabs">
+  <a href="#bid" class="active"><i class="bi bi-hammer"></i>Bid</a>
+  <a href="#premium"><i class="bi bi-gem"></i>Premium</a>
+  <a href="#team"><i class="bi bi-people"></i>Squad</a>
+  <a href="#rivals"><i class="bi bi-shield"></i>Teams</a>
+</nav>
+
+<!-- premium picker -->
+<div class="modal fade" id="pickModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down"><div class="modal-content" style="background:#0f1736;color:#eef1ff;border:1px solid rgba(146,164,255,.2)">
+  <div class="modal-header border-0"><h5 class="modal-title"><i class="bi bi-gem" style="color:#f5c542"></i> Choose your premium target</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body pt-0">
+    <input class="form-control mb-3" id="pickSearch" placeholder="Search members…" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.15);color:#fff">
+    <div id="pickList"></div>
+  </div>
+</div></div></div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/confetti.browser.js' %}"></script>
+<script src="{% static 'js/captain.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "manage/base_manage.html" %}{% load static teambid %}
+{% block title %}Control room{% endblock %}
+{% block head %}{{ block.super }}<link href="{% static 'css/arena.css' %}" rel="stylesheet">{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}Auction control room{% endblock %}
+{% block topbar_actions %}<span class="tb-conn" id="conn">…</span>
+<button class="btn btn-sm btn-outline-secondary" id="soundBtn" aria-label="Toggle sound"><i class="bi bi-volume-up-fill"></i></button>{% endblock %}
+{% block content %}
+<div id="ctrl" data-event="{{ event.id }}" data-extend="{{ event.settings.admin_extend_seconds }}"></div>
+{% if problems or warnings %}
+<div class="tb-card mb-3"><div class="tb-card-body">
+  <div class="tb-card-title"><i class="bi bi-clipboard-check"></i> Ready to go live?</div>
+  {% for p in problems %}<div class="text-danger"><i class="bi bi-x-circle-fill"></i> {{ p }}</div>{% endfor %}
+  {% for w in warnings %}<div class="text-warning"><i class="bi bi-exclamation-triangle-fill"></i> {{ w }}</div>{% endfor %}
+</div></div>
+{% endif %}
+<div class="ctrl-grid">
+  <div>
+    <div class="ctrl-stage mb-3" id="stage">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="live-pill" id="livePill">—</span>
+        <span class="small" style="color:#8f9bd0" id="roundLabel"></span>
+        <span class="ms-auto small" style="color:#8f9bd0"><span id="progText">0</span> allocated</span>
+      </div>
+      <div class="member">
+        <div id="mPhoto"><span class="tb-avatar tb-avatar--initials" style="width:110px;height:110px;font-size:2rem">?</span></div>
+        <div class="flex-grow-1" style="min-width:0">
+          <div class="eyebrow" id="lotStatus">No member on the block</div>
+          <h2 class="text-truncate" id="mName">—</h2>
+          <div class="small" style="color:#8f9bd0" id="mMeta"></div>
+          <div id="nomBadge" class="mt-1"></div>
+        </div>
+        <div class="timer" id="timer"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54"/><circle class="prog" cx="60" cy="60" r="54"/></svg><div class="val"><div><b>–</b><span>sec</span></div></div></div>
+      </div>
+      <div class="d-flex align-items-end gap-4 mt-3 flex-wrap">
+        <div><div class="eyebrow">Current bid</div><div class="bid-amount" id="bidAmount"><span id="bidNum">0</span><small>pts</small></div></div>
+        <div><div class="eyebrow">Leading</div><div class="leader none" id="leader">—</div></div>
+        <div class="ms-auto small" style="color:#8f9bd0" id="callState"></div>
+      </div>
+    </div>
+
+    <div class="tb-card mb-3"><div class="tb-card-body">
+      <div class="d-flex align-items-center mb-2"><div class="tb-card-title mb-0"><i class="bi bi-joystick"></i> Controls</div>
+        <div class="form-check form-switch ms-auto"><input class="form-check-input" type="checkbox" id="openNow" checked><label class="form-check-label small" for="openNow">Open bidding immediately after selecting</label></div></div>
+      <div class="small text-muted mb-1">Auction</div>
+      <div class="ctrl-btns mb-3">
+        <button class="btn btn-success" data-act="start"><i class="bi bi-play-circle-fill"></i> Start auction</button>
+        <button class="btn btn-warning" data-act="pause"><i class="bi bi-pause-circle-fill"></i> Pause <span class="tb-kbd">P</span></button>
+        <button class="btn btn-success" data-act="resume"><i class="bi bi-play-fill"></i> Resume <span class="tb-kbd">P</span></button>
+        <button class="btn btn-outline-success" data-act="complete"><i class="bi bi-flag-fill"></i> Complete auction</button>
+      </div>
+      <div class="small text-muted mb-1">Member selection</div>
+      <div class="ctrl-btns mb-3">
+        <button class="btn btn-tb" data-act="next"><i class="bi bi-skip-forward-fill"></i> Next in queue <span class="tb-kbd">N</span></button>
+        <button class="btn btn-tb" style="background:linear-gradient(135deg,#7c3aed,#db2777)" data-act="random"><i class="bi bi-shuffle"></i> Random draw <span class="tb-kbd">R</span></button>
+        <button class="btn btn-primary" data-act="open"><i class="bi bi-unlock-fill"></i> Start bidding <span class="tb-kbd">O</span></button>
+        <button class="btn btn-outline-secondary" data-act="cancel_selection"><i class="bi bi-arrow-return-left"></i> Return to pool</button>
+      </div>
+      <div class="small text-muted mb-1">Bidding &amp; decision</div>
+      <div class="ctrl-btns mb-3">
+        <button class="btn btn-outline-primary" data-act="extend"><i class="bi bi-stopwatch"></i> Extend +{{ event.settings.admin_extend_seconds }}s <span class="tb-kbd">E</span></button>
+        <button class="btn btn-outline-danger" data-act="close"><i class="bi bi-hammer"></i> Close bidding <span class="tb-kbd">C</span></button>
+        <button class="btn btn-success" data-act="sell"><i class="bi bi-check2-circle"></i> Confirm sale <span class="tb-kbd">S</span></button>
+        <button class="btn btn-warning" data-act="unsold"><i class="bi bi-x-circle"></i> Mark unsold <span class="tb-kbd">U</span></button>
+      </div>
+      <div class="small text-muted mb-1">Recovery &amp; rounds</div>
+      <div class="ctrl-btns">
+        <button class="btn btn-outline-danger" data-act="undo"><i class="bi bi-arrow-counterclockwise"></i> Undo last allocation</button>
+        <button class="btn btn-outline-warning" data-act="unsold_round"><i class="bi bi-arrow-repeat"></i> Start unsold round</button>
+        <a class="btn btn-outline-secondary" href="{% url 'members:allocation' event.id %}"><i class="bi bi-diagram-3"></i> Final allocation</a>
+        <a class="btn btn-outline-danger" href="{% url 'auctions:reset' event.id %}"><i class="bi bi-trash3"></i> Reset…</a>
+      </div>
+    </div></div>
+
+    <div class="tb-card mb-3" style="border-color:#f5c542"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-gem" style="color:#e0a521"></i> Premium holds &amp; nominations</div>
+      <div id="holds"></div>
+      <div class="small text-muted mt-2" id="noms"></div>
+    </div></div>
+
+    <div class="tb-card"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-bar-chart-steps"></i> Bids on this member</div>
+      <div id="bids" class="small"></div>
+    </div></div>
+  </div>
+
+  <div>
+    <div class="tb-card mb-3"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-shield-shaded"></i> Teams</div>
+      <div class="d-grid gap-2" id="teams"></div>
+    </div></div>
+    <div class="tb-card mb-3"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-people"></i> Member pool <span class="badge text-bg-secondary ms-1" id="poolCount">0</span></div>
+      <input class="form-control form-control-sm mb-2" id="poolSearch" placeholder="Search to pick a specific member…">
+      <div class="pool-list" id="pool"></div>
+      <div class="small text-muted mt-2">Click a member to put them on the block. <i class="bi bi-plus-circle"></i> adds to the upcoming queue.</div>
+    </div></div>
+    <div class="tb-card"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-activity"></i> Activity</div>
+      <div id="feed" class="small" style="max-height:320px;overflow:auto"></div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/control.js' %}"></script>{% endblock %}

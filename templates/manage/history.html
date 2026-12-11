@@ -1,0 +1,39 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}History{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}History &amp; audit log{% endblock %}
+{% block content %}
+<ul class="nav nav-pills mb-3 gap-1">
+  <li class="nav-item"><a class="nav-link {% if tab == 'bids' %}active{% endif %}" href="?tab=bids"><i class="bi bi-hammer"></i> Bids</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'sales' %}active{% endif %}" href="?tab=sales"><i class="bi bi-bag-check"></i> Allocations</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'ledger' %}active{% endif %}" href="?tab=ledger"><i class="bi bi-journal-text"></i> Budget ledger</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'activity' %}active{% endif %}" href="?tab=activity"><i class="bi bi-activity"></i> Activity feed</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'audit' %}active{% endif %}" href="?tab=audit"><i class="bi bi-shield-lock"></i> Admin audit log</a></li>
+</ul>
+<div class="tb-card"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+{% if tab == 'bids' %}
+  <thead><tr><th>Time (server)</th><th>Member</th><th>Team</th><th>Amount</th><th>By</th><th></th></tr></thead>
+  <tbody>{% for b in page %}<tr><td class="tb-num">{{ b.created_at|date:"d M H:i:s.u"|slice:":-3" }}</td><td>{{ b.lot.member.full_name }}</td><td><span class="tb-team-dot" style="--team:{{ b.team.color }}"></span> {{ b.team.name }}</td><td class="tb-num fw-bold">{{ b.amount }}</td><td>{{ b.placed_by.username }}</td><td>{% if b.is_premium_trigger %}<span class="tb-badge st-premium_hold">Premium trigger</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="6" class="tb-empty">No bids yet.</td></tr>{% endfor %}</tbody>
+{% elif tab == 'sales' %}
+  <thead><tr><th>Time</th><th>Member</th><th>Team</th><th>Price</th><th>Via</th><th>By</th></tr></thead>
+  <tbody>{% for a in page %}<tr><td class="tb-num">{{ a.created_at|date:"d M H:i:s" }}</td><td>{{ a.member.full_name }}{% if a.is_premium %} <i class="bi bi-gem text-warning"></i>{% endif %}</td><td><span class="tb-team-dot" style="--team:{{ a.team.color }}"></span> {{ a.team.name }}</td><td class="tb-num fw-bold">{{ a.price }}</td><td>{{ a.get_via_display }}</td><td>{{ a.allocated_by.username|default:"timer" }}</td></tr>{% empty %}<tr><td colspan="6" class="tb-empty">No allocations yet.</td></tr>{% endfor %}</tbody>
+{% elif tab == 'ledger' %}
+  <thead><tr><th>Time</th><th>Team</th><th>Type</th><th>Δ Avail.</th><th>Δ Res.</th><th>Δ Spent</th><th>Balance (A / R / S)</th><th>Member</th><th>Note</th></tr></thead>
+  <tbody>{% for x in page %}<tr><td class="tb-num">{{ x.created_at|date:"d M H:i:s" }}</td><td><span class="tb-team-dot" style="--team:{{ x.team.color }}"></span> {{ x.team.name }}</td><td>{{ x.get_kind_display }}</td>
+    <td class="tb-num {% if x.delta_available < 0 %}text-danger{% elif x.delta_available > 0 %}text-success{% endif %}">{{ x.delta_available|stringformat:"+d" }}</td>
+    <td class="tb-num">{{ x.delta_reserved|stringformat:"+d" }}</td><td class="tb-num">{{ x.delta_spent|stringformat:"+d" }}</td>
+    <td class="tb-num">{{ x.available_after }} / {{ x.reserved_after }} / {{ x.spent_after }}</td><td>{{ x.member.full_name|default:"" }}</td><td class="small text-muted">{{ x.note }}</td></tr>{% empty %}<tr><td colspan="9" class="tb-empty">Ledger is empty.</td></tr>{% endfor %}</tbody>
+{% elif tab == 'activity' %}
+  <thead><tr><th>Time</th><th>Type</th><th>Message</th></tr></thead>
+  <tbody>{% for a in page %}<tr><td class="tb-num">{{ a.created_at|date:"d M H:i:s" }}</td><td><span class="badge text-bg-secondary">{{ a.kind }}</span></td><td>{{ a.message }}</td></tr>{% empty %}<tr><td colspan="3" class="tb-empty">No activity.</td></tr>{% endfor %}</tbody>
+{% else %}
+  <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th><th>IP</th></tr></thead>
+  <tbody>{% for a in page %}<tr><td class="tb-num">{{ a.created_at|date:"d M H:i:s" }}</td><td>{{ a.user.username|default:"system" }}</td><td><code>{{ a.action }}</code></td><td class="small text-muted text-break">{{ a.details }}</td><td class="small">{{ a.ip_address }}</td></tr>{% empty %}<tr><td colspan="5" class="tb-empty">No audit entries.</td></tr>{% endfor %}</tbody>
+{% endif %}
+</table></div></div>
+{% if page.has_other_pages %}<nav class="mt-3"><ul class="pagination">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?tab={{ tab }}&page={{ page.previous_page_number }}">‹</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?tab={{ tab }}&page={{ page.next_page_number }}">›</a></li>{% endif %}
+</ul></nav>{% endif %}
+{% endblock %}

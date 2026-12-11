@@ -1,0 +1,42 @@
+{% extends "manage/base_manage.html" %}{% load teambid %}
+{% block title %}Teams{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}Teams &amp; captains{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% for t in teams %}
+  <div class="col-md-6 col-xl-4">
+    <div class="tb-team-card h-100" style="--team:{{ t.color }}">
+      <div class="banner">{% team_logo t 68 %}<span class="position-absolute top-0 end-0 m-3 badge rounded-pill bg-dark bg-opacity-50">{{ t.color_name|default:t.color }}</span></div>
+      <div class="p-3 pt-5">
+        <div class="fw-bold fs-4 tb-display">{{ t.name }} <span class="text-muted fs-6">· {{ t.short_name }}</span></div>
+        <div class="d-flex align-items-center gap-2 my-2">
+          {% if t.captain %}{% avatar t.captain.photo t.captain.name 40 %}<div><div class="fw-semibold">{{ t.captain.name }}</div><div class="small text-muted"><i class="bi bi-person-badge"></i> {{ t.captain.user.username }}</div></div>
+          {% else %}<span class="text-danger fw-semibold"><i class="bi bi-exclamation-circle"></i> No captain assigned</span>{% endif %}
+        </div>
+        <div class="row text-center g-2 my-2">
+          <div class="col"><div class="small text-muted">Budget</div><div class="tb-num fw-bold">{{ t.initial_budget }}</div></div>
+          <div class="col"><div class="small text-muted">Capacity</div><div class="tb-num fw-bold">{{ t.member_capacity }}+1</div></div>
+          <div class="col"><div class="small text-muted">Bought</div><div class="tb-num fw-bold">{{ t.n }}</div></div>
+        </div>
+        <a href="{% url 'members:team_edit' event.id t.id %}" class="btn btn-outline-secondary w-100"><i class="bi bi-pencil-square"></i> Edit team &amp; captain</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="tb-card"><div class="tb-card-body">
+  <div class="tb-card-title"><i class="bi bi-distribute-horizontal"></i> Team capacity &amp; balance</div>
+  <p class="mb-2">Members uploaded: <b>{{ member_count }}</b> · total capacity: <b class="{% if capacity_total < member_count %}text-danger{% endif %}">{{ capacity_total }}</b>
+    · balanced split: <b>{{ suggested|join:" / " }}</b> (+1 captain each)</p>
+  {% if event.status == 'draft' %}
+  <form method="post" action="{% url 'members:team_capacity' event.id %}" class="d-flex flex-wrap gap-2 align-items-center">
+    {% csrf_token %}
+    <label class="form-label mb-0">Team with the smaller capacity</label>
+    <select name="smaller_team" class="form-select w-auto">{% for t in teams %}<option value="{{ t.id }}" {% if forloop.last %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+    <button class="btn btn-tb"><i class="bi bi-magic"></i> Auto-balance capacities</button>
+  </form>
+  <div class="form-text">Capacities can also be set individually on each team. They lock once the auction starts.</div>
+  {% else %}<div class="text-muted"><i class="bi bi-lock"></i> Capacities are locked while the auction is running.</div>{% endif %}
+</div></div>
+{% endblock %}

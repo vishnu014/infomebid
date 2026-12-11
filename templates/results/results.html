@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% load static teambid humanize %}
+{% block title %}{{ event.name }} – Final teams{% endblock %}
+{% block head %}<link href="{% static 'css/arena.css' %}" rel="stylesheet">{% endblock %}
+{% block body_class %}tb-arena{% endblock %}
+{% block body %}
+<div class="results">
+  <div class="d-flex align-items-center gap-2 no-print">
+    <a class="live-brand" href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="" style="width:40px;height:40px"><span class="wordmark">Team<b>Bid</b></span></a>
+    {% if not completed %}<a href="{% url 'auctions:live' event.slug %}" class="btn btn-sm btn-outline-light rounded-pill ms-auto"><i class="bi bi-broadcast"></i> Back to live auction</a>{% endif %}
+  </div>
+  <div class="results-hero">
+    <div class="trophy"><i class="bi bi-trophy-fill"></i></div>
+    <div class="eyebrow">{% if completed %}Auction completed{% else %}Teams so far · auction {{ event.get_status_display|lower }}{% endif %}</div>
+    <h1>{{ event.name }}</h1>
+    {% if event.venue %}<div class="muted">{{ event.venue }}</div>{% endif %}
+  </div>
+
+  <div class="res-stats">
+    <div class="glass"><b>{{ stats.total|default:0 }}</b><small>Points spent</small></div>
+    <div class="glass"><b>{{ stats.avg|default:0|floatformat:1 }}</b><small>Average price</small></div>
+    <div class="glass"><b>{% if top %}{{ top.price }}{% else %}–{% endif %}</b><small>Top buy{% if top %} · {{ top.member.full_name }}{% endif %}</small></div>
+    <div class="glass"><b>{% if low %}{{ low.price }}{% else %}–{% endif %}</b><small>Lowest{% if low %} · {{ low.member.full_name }}{% endif %}</small></div>
+    <div class="glass"><b>{{ unsold.count }}</b><small>Unallocated</small></div>
+  </div>
+
+  <div class="res-actions no-print">
+    {% if is_auction_admin %}<a href="{% url 'reports:export' event.id 'final' %}" class="btn btn-gold rounded-pill px-4"><i class="bi bi-file-earmark-excel"></i> Download team list</a>{% endif %}
+    <a href="{% url 'auctions:poster' event.slug %}" class="btn btn-light rounded-pill px-4"><i class="bi bi-printer"></i> Print team poster</a>
+    <button class="btn btn-outline-light rounded-pill px-4" onclick="window.print()"><i class="bi bi-file-earmark-pdf"></i> Print this page</button>
+  </div>
+
+  <div class="res-teams">
+    {% for row in teams %}{% with t=row.team %}
+    <div class="res-team glass" style="--team:{{ t.color }}">
+      <div class="head">{% team_logo t 58 %}<div><h2>{{ t.name }}</h2><div class="muted small">{{ t.color_name }}</div></div></div>
+      <div class="capline">{% if t.captain %}{% avatar t.captain.photo t.captain.name 44 %}<div><div class="fw-bold">{{ t.captain.name }}</div><div class="small muted">Captain</div></div>{% endif %}
+        {% if row.premium %}<div class="ms-auto text-end small" style="color:#ffe39a"><i class="bi bi-gem"></i> Premium<br><b>{{ row.premium.member.full_name }}</b></div>{% endif %}</div>
+      <div class="nums">
+        <div><b>{{ row.size }}</b><small>Team size</small></div>
+        <div><b>{{ t.spent_points }}</b><small>Points spent</small></div>
+        <div><b>{{ t.available_points }}</b><small>Remaining</small></div>
+      </div>
+      <div class="res-members">
+        {% for a in row.allocations %}
+        <div class="m {% if a.is_premium %}prem{% endif %}">{% avatar a.member.photo a.member.full_name 58 %}<div class="text-truncate">{{ a.member.full_name }}</div><div class="p">{% if a.is_premium %}<i class="bi bi-gem"></i> {% endif %}{{ a.price }}</div></div>
+        {% empty %}<div class="muted small">No members yet.</div>{% endfor %}
+      </div>
+    </div>
+    {% endwith %}{% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if completed %}
+<script src="{% static 'vendor/confetti.browser.js' %}"></script>
+<script>window.addEventListener('load', () => TB.confetti({ duration: 2500, colors: [{% for row in teams %}"{{ row.team.color }}",{% endfor %}"#f5c542","#ffffff"] }));</script>
+{% endif %}
+{% endblock %}

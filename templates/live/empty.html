@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Live{% endblock %}
+{% block body %}
+<div class="login-wrap"><div class="glass login-card text-center">
+  <img src="{% static 'img/logo.svg' %}" width="70" alt="">
+  <h2 class="fw-bold mt-3">No auction yet</h2>
+  <p class="muted">The live screen appears here once the administrator creates an auction.</p>
+  <a class="btn btn-tb" href="{% url 'accounts:login' %}">Admin sign in</a>
+</div></div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}Reset auction{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}Reset auction{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-7">
+<div class="tb-card border-danger"><div class="tb-card-body">
+  <div class="tb-card-title text-danger"><i class="bi bi-exclamation-octagon-fill"></i> This erases every auction result</div>
+  <p>All bids, allocations, premium nominations and reservations, rounds, activity and the budget ledger for <b>{{ event.name }}</b> will be deleted. Teams get their initial budget back and every member returns to <i>Available</i>. Teams, captains, members, photos, settings and the admin audit log are kept.</p>
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label class="form-label">Type the auction name: <code>{{ event.name }}</code></label>
+    <input name="confirm_name" class="form-control mb-3" required autocomplete="off">
+    <label class="form-label">Your password</label>
+    <input name="password" type="password" class="form-control mb-3" required autocomplete="current-password">
+    <button class="btn btn-danger"><i class="bi bi-arrow-counterclockwise"></i> Reset auction</button>
+    <a href="{% url 'auctions:control' event.id %}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div></div>
+</div></div>
+{% endblock %}

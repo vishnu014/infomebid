@@ -1,0 +1,42 @@
+{% extends "manage/base_manage.html" %}{% load teambid %}
+{% block title %}Final allocation{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}Final allocation{% endblock %}
+{% block content %}
+<p class="text-muted">Use this when members remain after the main and unsold rounds. Every allocation is validated against team capacity and budget (each team must keep enough points to fill its remaining slots) and recorded in the ledger and audit log.</p>
+<div class="row g-3 mb-3">
+  {% for r in team_rows %}
+  <div class="col-md-4"><div class="ctrl-team" style="--team:{{ r.team.color }}">{% team_logo r.team 34 %}
+    <div class="flex-grow-1"><div class="fw-bold">{{ r.team.name }}</div><div class="small text-muted">{{ r.usage.slots_left }} slot(s) left · {{ r.team.available_points }} pts · max single price {{ r.max_bid }}</div></div></div></div>
+  {% endfor %}
+</div>
+{% if not pool %}
+<div class="tb-card"><div class="tb-empty"><i class="bi bi-check2-circle text-success"></i>Every member has been allocated.</div></div>
+{% else %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <form method="post" class="tb-card" data-confirm="Allocate this member directly? Points are deducted immediately." data-confirm-title="Confirm allocation" data-confirm-class="btn-primary" data-confirm-ok="Allocate">
+      <div class="tb-card-body">{% csrf_token %}<input type="hidden" name="confirm" value="">
+      <div class="tb-card-title"><i class="bi bi-hand-index"></i> Allocate one member</div>
+      <label class="form-label">Member</label>
+      <select name="member_id" class="form-select mb-3" required>{% for m in pool %}<option value="{{ m.id }}">{{ m.member_code }} · {{ m.full_name }} ({{ m.get_status_display }})</option>{% endfor %}</select>
+      <label class="form-label">Team</label>
+      <select name="team_id" class="form-select mb-3" required>{% for r in team_rows %}<option value="{{ r.team.id }}" {% if not r.usage.slots_left %}disabled{% endif %}>{{ r.team.name }} ({{ r.usage.slots_left }} slots)</option>{% endfor %}</select>
+      <label class="form-label">Price</label>
+      <input name="price" type="number" min="{{ event.settings.starting_bid }}" value="{{ event.settings.starting_bid }}" class="form-control mb-3">
+      <button class="btn btn-tb"><i class="bi bi-check2"></i> Allocate</button>
+    </div></form>
+  </div>
+  <div class="col-lg-7">
+    <form method="post" class="tb-card" data-confirm="Apply the suggested distribution to all remaining members at the minimum price?" data-confirm-title="Apply suggested allocation" data-confirm-class="btn-primary" data-confirm-ok="Apply all">
+      <div class="tb-card-body">{% csrf_token %}<input type="hidden" name="confirm" value=""><input type="hidden" name="action" value="apply_plan">
+      <div class="tb-card-title"><i class="bi bi-magic"></i> Suggested balanced allocation</div>
+      <table class="table table-sm"><thead><tr><th>Member</th><th>Team</th><th>Price</th></tr></thead><tbody>
+        {% for p in plan %}<tr><td>{{ p.member.member_code }} · {{ p.member.full_name }}</td><td>{% if p.team %}<span class="tb-team-dot" style="--team:{{ p.team.color }}"></span> {{ p.team.name }}{% else %}<span class="text-danger">No team has room / budget</span>{% endif %}</td><td class="tb-num">{{ p.price|default_if_none:"—" }}</td></tr>{% endfor %}
+      </tbody></table>
+      <button class="btn btn-outline-primary"><i class="bi bi-lightning"></i> Apply suggestion</button>
+    </div></form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "manage/base_manage.html" %}{% load teambid %}
+{% block title %}{{ team.name }}{% endblock %}
+{% block crumb %}{{ event.name }} · Teams{% endblock %}
+{% block page_title %}Edit {{ team.name }}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="tb-card"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-shield-shaded"></i> Team</div>
+      <div class="d-flex align-items-center gap-3 mb-3">{% team_logo team 72 %}<div class="text-muted small">Upload a square PNG/JPG logo. It is resized and compressed automatically.</div></div>
+      {% for field in tform %}{% include "manage/_field.html" %}{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="tb-card"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-person-badge"></i> Captain &amp; login</div>
+      <div class="d-flex align-items-center gap-3 mb-3">{% if captain %}{% avatar captain.photo captain.name 72 %}{% else %}{% avatar None "?" 72 %}{% endif %}
+        <div class="text-muted small">The captain signs in with this username and password on their phone to bid.</div></div>
+      {% for field in cform %}{% include "manage/_field.html" %}{% endfor %}
+    </div></div>
+  </div>
+</div>
+<div class="mt-3 d-flex gap-2"><button class="btn btn-tb btn-lg"><i class="bi bi-check2-circle"></i> Save</button><a href="{% url 'members:teams' event.id %}" class="btn btn-outline-secondary btn-lg">Cancel</a></div>
+</form>
+{% endblock %}

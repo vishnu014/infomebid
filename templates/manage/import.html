@@ -1,0 +1,43 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}Excel import{% endblock %}
+{% block crumb %}{{ event.name }}{% endblock %}
+{% block page_title %}Import members from Excel{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" enctype="multipart/form-data" class="tb-card"><div class="tb-card-body">
+      {% csrf_token %}
+      <div class="tb-card-title"><i class="bi bi-1-circle-fill text-primary"></i> Upload</div>
+      <div class="tb-drop mb-3">
+        <i class="bi bi-file-earmark-spreadsheet fs-1 text-success"></i>
+        <div class="fw-semibold mt-1 drop-label">Drop the members .xlsx here or choose a file</div>
+        <div class="mt-2">{{ form.excel }}</div>
+        {% for e in form.excel.errors %}<div class="text-danger small mt-2">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="tb-drop mb-3">
+        <i class="bi bi-file-zip fs-1 text-warning"></i>
+        <div class="fw-semibold mt-1 drop-label">Optional: ZIP of member photos (MEM001.jpg, MEM002.png …)</div>
+        <div class="mt-2">{{ form.photos_zip }}</div>
+      </div>
+      <button class="btn btn-tb btn-lg"><i class="bi bi-eye"></i> Validate &amp; preview</button>
+      <div class="form-text mt-2">Nothing is saved until you confirm the preview. Duplicate Member IDs, missing names and invalid prices are flagged; photos are matched by the Photo Filename column or Member ID.</div>
+    </div></form>
+  </div>
+  <div class="col-lg-5">
+    <div class="tb-card mb-3"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-download"></i> Template</div>
+      <p class="small text-muted">Columns: Member ID, Full Name, Photo Filename, Category, Skill, Description, Base Price.</p>
+      <a href="{% url 'members:import_template' event.id %}" class="btn btn-outline-success"><i class="bi bi-file-earmark-arrow-down"></i> Download Excel template</a>
+    </div></div>
+    <div class="tb-card"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-clock-history"></i> Recent imports</div>
+      {% for b in batches %}
+      <a href="{% url 'members:import_preview' event.id b.id %}" class="d-flex justify-content-between text-decoration-none text-reset py-2 border-bottom">
+        <span><i class="bi bi-{% if b.kind == 'photos' %}images{% else %}file-earmark-spreadsheet{% endif %}"></i> {{ b.original_filename|truncatechars:32 }}</span>
+        <span class="small text-muted">{{ b.get_status_display }} · {{ b.created_at|date:"d M H:i" }}</span>
+      </a>
+      {% empty %}<div class="text-muted small">No imports yet.</div>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

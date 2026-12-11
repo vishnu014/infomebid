@@ -1,0 +1,15 @@
+[Unit]
+Description=TeamBid ASGI (Daphne)
+After=network.target mysql.service redis-server.service
+
+[Service]
+User=teambid
+Group=www-data
+WorkingDirectory=/srv/teambid
+EnvironmentFile=/srv/teambid/.env
+ExecStart=/srv/teambid/venv/bin/daphne -b 127.0.0.1 -p 8001 --proxy-headers config.asgi:application
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+.env
+media/
+logs/
+var/
+staticfiles/
+__pycache__/

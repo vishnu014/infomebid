@@ -1,0 +1,48 @@
+{% extends "manage/base_manage.html" %}{% load teambid %}
+{% block title %}{% if member %}{{ member.full_name }}{% else %}Add member{% endif %}{% endblock %}
+{% block crumb %}{{ event.name }} · Members{% endblock %}
+{% block page_title %}{% if member %}Edit {{ member.full_name }}{% else %}Add a member{% endif %}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="tb-card text-center"><div class="tb-card-body">
+      <div class="mb-3">{% if member %}{% avatar member.photo member.full_name 160 %}{% else %}{% avatar None "+" 160 %}{% endif %}</div>
+      <img id="photoPreview" class="d-none rounded-circle mb-3" style="width:160px;height:160px;object-fit:cover" alt="">
+      {% include "manage/_field.html" with field=form.photo_upload %}
+      {% if member.photo %}{% include "manage/_field.html" with field=form.remove_photo %}{% endif %}
+      <div class="form-text">Photos are validated, auto-rotated, cropped square and compressed.</div>
+      {% if member %}<hr><div class="text-start small">
+        <div>Status: <span class="tb-badge st-{{ member.status }}">{{ member.get_status_display }}</span></div>
+        {% if member.team %}<div class="mt-1">Team: <b>{{ member.team.name }}</b> for <b class="tb-num">{{ member.final_price }}</b> pts</div>{% endif %}
+        <div class="mt-1">Times auctioned: {{ member.times_auctioned }}</div></div>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="tb-card"><div class="tb-card-body">
+      <div class="row">
+        <div class="col-md-4">{% include "manage/_field.html" with field=form.member_code %}</div>
+        <div class="col-md-8">{% include "manage/_field.html" with field=form.full_name %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=form.member_number %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=form.category %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=form.skill %}</div>
+        <div class="col-md-4">{% include "manage/_field.html" with field=form.base_price %}</div>
+        <div class="col-md-8">{% include "manage/_field.html" with field=form.photo_filename %}</div>
+        <div class="col-12">{% include "manage/_field.html" with field=form.description %}</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-tb"><i class="bi bi-check2-circle"></i> Save</button>
+        {% if not member %}<button class="btn btn-outline-primary" name="save_add" value="1"><i class="bi bi-plus"></i> Save &amp; add another</button>{% endif %}
+        <a href="{% url 'members:members' event.id %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </div></div>
+  </div>
+</div>
+</form>
+{% if member %}
+<form method="post" action="{% url 'members:member_delete' event.id member.id %}" class="mt-3" data-confirm="Delete {{ member.full_name }}? Members with auction history cannot be deleted." data-confirm-title="Delete member" data-confirm-ok="Delete">
+  {% csrf_token %}<button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Delete member</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block page_scripts %}<script>const f=document.querySelector('[name=photo_upload]'); if(f) f.setAttribute('data-preview','#photoPreview'); f && f.addEventListener('change',()=>{const i=document.getElementById('photoPreview'); if(f.files[0]){i.src=URL.createObjectURL(f.files[0]); i.classList.remove('d-none');}});</script>{% endblock %}

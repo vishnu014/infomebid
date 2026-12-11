@@ -1,0 +1,230 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Admin portal{% endblock %}
+{% block body %}
+<div class="portal" id="portal" data-event="{{ event.id|default:'' }}" data-slug="{{ event.slug|default:'' }}">
+  {% csrf_token %}
+  <header class="p-top">
+    <a class="brand-combo" href="{% url 'auctions:portal' %}" title="INFOME Technologies – auction portal">
+      <!-- <img class="badge-img" src="{% static 'img/ime-badge.png' %}" alt="iME"><span class="sep"></span> -->
+      <img class="word-img" src="{% static 'img/infome-logo-light.png' %}" alt="INFOME Technologies LLC"></a>
+    {% if event %}
+    <select class="form-select event-select" id="eventSelect" aria-label="Auction">
+      {% for ev in events %}<option value="{{ ev.id }}" {% if ev.id == event.id %}selected{% endif %}>{{ ev.name }}</option>{% endfor %}
+    </select>
+    <nav class="p-tabs" role="tablist">
+      <button class="active" data-tab="auction"><i class="bi bi-broadcast"></i>Auction</button>
+      <button data-tab="members"><i class="bi bi-people-fill"></i>Members</button>
+      <button data-tab="teams"><i class="bi bi-shield-fill"></i>Teams</button>
+      <button data-tab="settings"><i class="bi bi-sliders"></i>Settings</button>
+    </nav>
+    {% endif %}
+    <div class="ms-auto d-flex align-items-center gap-2">
+      {% if event %}<span class="tb-conn" id="conn">…</span>
+      <a class="btn btn-gold btn-sm px-3" href="{% url 'auctions:live' event.slug %}" target="_blank"><i class="bi bi-tv"></i> Open live screen</a>{% endif %}
+      <form method="post" action="{% url 'accounts:logout' %}" class="m-0">{% csrf_token %}<button class="btn btn-ghost btn-sm" title="Sign out {{ request.user.username }}"><i class="bi bi-box-arrow-right"></i></button></form>
+    </div>
+  </header>
+
+  <main class="p-body">
+  {% if not event %}
+    <div class="glass box mx-auto text-center" style="max-width:560px;margin-top:6vh">
+      <img src="{% static 'img/ime-badge.png' %}" height="56" alt="iME">
+      <h2 class="fw-bold mt-3">Create your auction</h2>
+      <p class="muted">Three teams are created with Blue, Red and Green themes. You can rename everything later.</p>
+      {% include "portal/_create_form.html" %}
+    </div>
+  {% else %}
+
+  <!-- ============================================================ AUCTION -->
+  <section class="p-pane active" id="tab-auction">
+    <div class="auction-grid">
+      <div class="col-left">
+        <div class="glass box mb-3">
+          <div class="card-h"><i class="bi bi-hourglass-split"></i> Waiting <span class="badge rounded-pill text-bg-secondary" id="poolCount">0</span></div>
+          <div class="d-flex gap-2 mb-2">
+            <button class="btn btn-tb flex-fill" id="btnRandom"><i class="bi bi-shuffle"></i> Random <span class="kbd">R</span></button>
+            <button class="btn btn-ghost flex-fill" id="btnNext"><i class="bi bi-skip-forward-fill"></i> Next <span class="kbd">N</span></button>
+          </div>
+          <input class="form-control form-control-sm mb-2" id="poolSearch" placeholder="Search members…">
+          <div class="m-list" id="poolList"></div>
+        </div>
+        <div class="glass box premium-card">
+          <div class="card-h" style="color:#ffe08a"><i class="bi bi-gem"></i> Premium <span class="badge rounded-pill text-bg-warning" id="premCount">0</span></div>
+          <p class="small muted mb-2">Agreed at <b id="thLabel">15</b>+ points in the main round. Play them again and assign the final price.</p>
+          <button class="btn btn-gold btn-sm w-100 mb-2" id="btnPremRandom"><i class="bi bi-shuffle"></i> Random premium member</button>
+          <div class="m-list" id="premList" style="max-height:30vh"></div>
+        </div>
+      </div>
+
+      <div class="col-center">
+        <div class="glass stage-card" id="stageCard">
+          <div id="stageContent"></div>
+        </div>
+      </div>
+
+      <div class="col-right">
+        <div class="glass box publish-box mb-3">
+          <div class="card-h justify-content-center" style="color:#ffe08a"><i class="bi bi-trophy-fill"></i> Final teams</div>
+          <p class="small muted mb-3" id="publishText">When everyone is assigned, reveal the final teams on the live screen.</p>
+          <button class="btn btn-gold w-100 py-2" id="btnPublish"><i class="bi bi-stars"></i> Publish final teams</button>
+          <a class="btn btn-ghost btn-sm w-100 mt-2" href="{% url 'auctions:export_teams' event.id %}"><i class="bi bi-file-earmark-excel"></i> Download teams (Excel)</a>
+        </div>
+        <div class="glass box mb-3 shuffle-box">
+          <div class="card-h"><i class="bi bi-shuffle"></i> Random teams</div>
+          <p class="small muted mb-2">Skip the auction and let TeamBid sort members into the teams at random – balanced by team size.</p>
+          <button class="btn btn-tb w-100" data-bs-toggle="modal" data-bs-target="#shuffleModal"><i class="bi bi-shuffle"></i> Shuffle teams…</button>
+        </div>
+        <div class="glass box mb-3"><div class="card-h"><i class="bi bi-shield-fill"></i> Teams</div><div id="teamMinis"></div></div>
+        <div class="glass box"><div class="card-h"><i class="bi bi-clock-history"></i> Activity</div><div class="log-list" id="logList"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ MEMBERS -->
+  <section class="p-pane" id="tab-members">
+    <div class="toolbar">
+      <input class="form-control" style="max-width:280px" id="memSearch" placeholder="Search name or ID…">
+      <select class="form-select" style="max-width:190px" id="memFilter">
+        <option value="">All members</option><option value="pool">Waiting</option><option value="premium">Premium</option><option value="sold">Assigned</option><option value="nophoto">Without photo</option>
+      </select>
+      <span class="muted small" id="memCount"></span>
+      <div class="ms-auto d-flex flex-wrap gap-2">
+        <button class="btn btn-danger-soft d-none" id="btnBulkDelete"><i class="bi bi-trash"></i> Delete selected</button>
+        <a class="btn btn-ghost" href="{% url 'auctions:api_import_template' event.id %}"><i class="bi bi-download"></i> Excel template</a>
+        <button class="btn btn-ghost" data-bs-toggle="modal" data-bs-target="#photosModal"><i class="bi bi-images"></i> Upload photos</button>
+        <button class="btn btn-ghost" data-bs-toggle="modal" data-bs-target="#importModal"><i class="bi bi-file-earmark-spreadsheet"></i> Import Excel</button>
+        <button class="btn btn-tb" id="btnAddMember"><i class="bi bi-person-plus-fill"></i> Add member</button>
+      </div>
+    </div>
+    <div class="m-grid" id="memGrid"></div>
+  </section>
+
+  <!-- ============================================================ TEAMS -->
+  <section class="p-pane" id="tab-teams">
+    <div class="glass box mb-3 d-flex flex-wrap align-items-center gap-3">
+      <div><div class="card-h mb-1"><i class="bi bi-distribute-horizontal"></i> Team sizes</div><div class="small muted" id="capInfo"></div></div>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <label class="small muted text-nowrap" for="smallerTeam">Smaller team</label>
+        <select class="form-select form-select-sm" id="smallerTeam" style="width:auto"></select>
+        <button class="btn btn-tb btn-sm text-nowrap" id="btnBalance"><i class="bi bi-magic"></i> Auto-balance</button>
+      </div>
+    </div>
+    <div class="row g-3" id="teamEditors"></div>
+  </section>
+
+  <!-- ============================================================ SETTINGS -->
+  <section class="p-pane" id="tab-settings">
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <form class="glass box" id="settingsForm">
+          <div class="card-h"><i class="bi bi-sliders"></i> Auction rules</div>
+          <div class="mb-3"><label class="form-label">Auction name</label><input name="name" class="form-control" value="{{ event.name }}" required></div>
+          <div class="row">
+            <div class="col-sm-4 mb-3"><label class="form-label">Points per team</label><input name="initial_budget" type="number" min="1" class="form-control" value="{{ event.initial_budget }}"></div>
+            <div class="col-sm-4 mb-3"><label class="form-label">Minimum price</label><input name="min_price" type="number" min="1" class="form-control" value="{{ event.min_price }}"></div>
+            <div class="col-sm-4 mb-3"><label class="form-label">Premium from</label><input name="premium_threshold" type="number" min="2" class="form-control" value="{{ event.premium_threshold }}"></div>
+          </div>
+          <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="reserve_for_slots" id="reserve" {% if event.reserve_for_slots %}checked{% endif %}>
+            <label class="form-check-label" for="reserve">Teams must keep enough points to fill their remaining slots</label></div>
+          <p class="form-text">Points per team can only change before anyone is assigned.</p>
+          <button class="btn btn-tb"><i class="bi bi-check2-circle"></i> Save rules</button>
+        </form>
+      </div>
+      <div class="col-lg-6">
+        <div class="glass box mb-3"><div class="card-h"><i class="bi bi-plus-circle"></i> New auction</div>{% include "portal/_create_form.html" %}</div>
+        <div class="glass box" style="border-color:rgba(244,63,94,.4)">
+          <div class="card-h text-danger"><i class="bi bi-exclamation-octagon-fill"></i> Danger zone</div>
+          <form id="resetForm" class="mb-3">
+            <p class="small muted mb-2">Reset clears every assignment and premium hold and gives teams their points back. Members, photos and teams are kept.</p>
+            <div class="d-flex flex-wrap gap-2"><input name="confirm_name" class="form-control" style="max-width:220px" placeholder="Type: {{ event.name }}" required autocomplete="off">
+              <input name="password" type="password" class="form-control" style="max-width:180px" placeholder="Your password" required autocomplete="current-password">
+              <button class="btn btn-danger-soft"><i class="bi bi-arrow-counterclockwise"></i> Reset auction</button></div>
+          </form>
+          <form id="deleteForm">
+            <div class="d-flex flex-wrap gap-2"><input name="confirm_name" class="form-control" style="max-width:220px" placeholder="Type: {{ event.name }}" required autocomplete="off">
+              <button class="btn btn-danger-soft"><i class="bi bi-trash"></i> Delete this auction</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+  </main>
+</div>
+
+{% if event %}
+<!-- member editor -->
+<div class="modal fade" id="memberModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><form class="modal-content" id="memberForm" enctype="multipart/form-data">
+  <div class="modal-header"><h5 class="modal-title fw-bold" id="memberTitle">Add member</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><input type="hidden" name="id">
+    <div class="row g-3">
+      <div class="col-md-4 text-center">
+        <div id="memberPhotoPreview" class="mb-2"></div>
+        <label class="btn btn-ghost btn-sm"><i class="bi bi-camera"></i> Choose photo<input type="file" name="photo_upload" accept="image/*" hidden></label>
+        <div class="form-check mt-2 d-none" id="removePhotoWrap"><input class="form-check-input" type="checkbox" name="remove_photo" id="removePhoto"><label class="form-check-label small" for="removePhoto">Remove photo</label></div>
+      </div>
+      <div class="col-md-8"><div class="row g-2">
+        <div class="col-5"><label class="form-label">Member ID *</label><input name="member_code" class="form-control" required placeholder="MEM048"></div>
+        <div class="col-7"><label class="form-label">Full name *</label><input name="full_name" class="form-control" required></div>
+        <div class="col-4"><label class="form-label">Number</label><input name="member_number" type="number" min="1" class="form-control"></div>
+        <div class="col-4"><label class="form-label">Category</label><input name="category" class="form-control"></div>
+        <div class="col-4"><label class="form-label">Skill / role</label><input name="skill" class="form-control"></div>
+        <div class="col-12"><label class="form-label">Description</label><textarea name="description" rows="2" class="form-control"></textarea></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button><button class="btn btn-tb px-4"><i class="bi bi-check2"></i> Save member</button></div>
+</form></div></div>
+
+<!-- Excel import -->
+<div class="modal fade" id="importModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-spreadsheet text-success"></i> Import members from Excel</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <form id="importForm" enctype="multipart/form-data">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="drop d-block"><i class="bi bi-file-earmark-excel text-success"></i><div class="fw-bold mt-1 drop-label">Members Excel (.xlsx)</div><div class="small muted">Use the Excel template</div><input type="file" name="excel" accept=".xlsx,.xlsm" hidden required></label></div>
+        <div class="col-md-6"><label class="drop d-block"><i class="bi bi-file-zip text-warning"></i><div class="fw-bold mt-1 drop-label">Photos ZIP (optional)</div><div class="small muted">MEM001.jpg, MEM002.png …</div><input type="file" name="photos_zip" accept=".zip" hidden></label></div>
+      </div>
+      <button class="btn btn-tb mt-3"><i class="bi bi-eye"></i> Check file</button>
+    </form>
+    <div id="importPreview" class="mt-3"></div>
+  </div>
+</div></div></div>
+
+<!-- photos -->
+<div class="modal fade" id="photosModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" id="photosForm" enctype="multipart/form-data">
+  <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-images"></i> Upload member photos</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <label class="drop d-block mb-3"><i class="bi bi-images text-primary"></i><div class="fw-bold drop-label">Choose images (select many)</div><input type="file" name="photos" accept="image/*" multiple hidden></label>
+    <label class="drop d-block mb-3"><i class="bi bi-file-zip text-warning"></i><div class="fw-bold drop-label">…or a ZIP of photos</div><input type="file" name="photos_zip" accept=".zip" hidden></label>
+    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="overwrite" value="1" id="ow" checked><label class="form-check-label" for="ow">Replace existing photos</label></div>
+    <p class="form-text mt-2">Files are matched by the Photo Filename from Excel or by Member ID (MEM001.jpg).</p>
+    <div id="photosResult"></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-tb px-4"><i class="bi bi-cloud-arrow-up"></i> Upload &amp; match</button></div>
+</form></div></div>
+
+<!-- shuffle -->
+<div class="modal fade" id="shuffleModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" id="shuffleForm">
+  <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-shuffle"></i> Shuffle members into teams</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <label class="shuffle-opt"><input class="form-check-input" type="radio" name="scope" value="remaining" checked>
+      <div><b>Only members not in a team yet</b><div class="small muted">Keeps everyone already assigned. Shuffles <span id="shRemaining">0</span> waiting / premium member(s).</div></div></label>
+    <label class="shuffle-opt"><input class="form-check-input" type="radio" name="scope" value="all">
+      <div><b>Everyone – make brand-new teams</b><div class="small muted">Clears all teams first (any points spent are refunded), then shuffles all <span id="shTotal">0</span> members.</div></div></label>
+    <div class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" name="spread_premium" id="spreadPrem" checked>
+      <label class="form-check-label" for="spreadPrem">Share premium members evenly between teams</label></div>
+    <p class="form-text mt-3 mb-0">Teams are filled evenly up to their sizes on the Teams tab. The live screen plays the shuffle, and <b>Undo last</b> reverses it.</p>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button><button class="btn btn-tb px-4"><i class="bi bi-shuffle"></i> Shuffle now</button></div>
+</form></div></div>
+
+<!-- confirm -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-bold" id="confirmTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="confirmBody"></div>
+  <div class="modal-footer border-0 pt-0"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel <span class="kbd">Esc</span></button><button type="button" class="btn btn-tb px-4" id="confirmOk">Confirm <span class="kbd">Enter</span></button></div>
+</div></div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/portal.js' %}"></script>{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "manage/base_manage.html" %}{% load teambid static %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Administration{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}
+{% if events %}
+<form method="get" class="d-none d-md-block"><select name="event" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Choose auction">
+  {% for ev in events %}<option value="{{ ev.id }}" {% if ev.id == event.id %}selected{% endif %}>{{ ev.name }}</option>{% endfor %}
+</select></form>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if not event %}
+<div class="tb-card"><div class="tb-empty">
+  <i class="bi bi-trophy"></i>
+  <h3 class="fw-bold text-body">Create your first auction</h3>
+  <p>Set up teams, captains and members, then run a live IPL-style auction.</p>
+  <a href="{% url 'members:event_create' %}" class="btn btn-tb btn-lg"><i class="bi bi-plus-lg"></i> New auction</a>
+</div></div>
+{% else %}
+<div class="row g-3 mb-3">
+  {% with s=stats %}
+  <div class="col-6 col-xl-3"><div class="tb-stat" style="--accent:#2f7bff"><div class="icon"><i class="bi bi-shield-shaded"></i></div><div class="label">Teams / captains</div><div class="value">{{ teams|length }} <span class="fs-6 text-muted">/ {{ captains }}</span></div></div></div>
+  <div class="col-6 col-xl-3"><div class="tb-stat" style="--accent:#8b5cf6"><div class="icon"><i class="bi bi-people-fill"></i></div><div class="label">Members</div><div class="value">{{ s.total }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="tb-stat" style="--accent:#10b981"><div class="icon"><i class="bi bi-hammer"></i></div><div class="label">Sold</div><div class="value">{{ s.sold }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="tb-stat" style="--accent:#f97316"><div class="icon"><i class="bi bi-arrow-repeat"></i></div><div class="label">Unsold</div><div class="value">{{ s.unsold }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="tb-stat" style="--accent:#64748b"><div class="icon"><i class="bi bi-hourglass-split"></i></div><div class="label">Available</div><div class="value">{{ s.available }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="tb-stat" style="--accent:#e0a521"><div class="icon"><i class="bi bi-gem"></i></div><div class="label">Premium</div><div class="value">{{ s.premium }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="tb-stat" style="--accent:#e11d48"><div class="icon"><i class="bi bi-coin"></i></div><div class="label">Points spent</div><div class="value">{{ spent }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="tb-stat" style="--accent:#06b6d4"><div class="icon"><i class="bi bi-speedometer2"></i></div><div class="label">Progress</div><div class="value">{{ progress }}%</div><div class="tb-progress mt-2"><span style="width:{{ progress }}%"></span></div></div></div>
+  {% endwith %}
+</div>
+
+{% if problems or warnings %}
+<div class="tb-card mb-3"><div class="tb-card-body">
+  <div class="tb-card-title"><i class="bi bi-clipboard-check"></i> Pre-auction checklist</div>
+  {% for p in problems %}<div class="text-danger mb-1"><i class="bi bi-x-circle-fill"></i> {{ p }}</div>{% endfor %}
+  {% for w in warnings %}<div class="text-warning mb-1"><i class="bi bi-exclamation-triangle-fill"></i> {{ w }}</div>{% endfor %}
+  {% if not problems %}<div class="text-success"><i class="bi bi-check-circle-fill"></i> Ready to start – open the control room.</div>{% endif %}
+</div></div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="tb-card h-100"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-bar-chart-fill"></i> Team budgets</div>
+      <canvas id="budgetChart" height="120" aria-label="Team budget chart"></canvas>
+    </div></div>
+  </div>
+  <div class="col-xl-4">
+    <div class="tb-card h-100"><div class="tb-card-body">
+      <div class="tb-card-title"><i class="bi bi-lightning-charge-fill"></i> Quick actions</div>
+      <div class="d-grid gap-2">
+        <a class="btn btn-tb" href="{% url 'auctions:control' event.id %}"><i class="bi bi-joystick"></i> Open control room</a>
+        <a class="btn btn-outline-secondary" href="{% url 'auctions:live' event.slug %}?live=1" target="_blank"><i class="bi bi-tv"></i> Live screen (TV)</a>
+        <a class="btn btn-outline-secondary" href="{% url 'members:import' event.id %}"><i class="bi bi-file-earmark-spreadsheet"></i> Import members</a>
+        <a class="btn btn-outline-secondary" href="{% url 'reports:index' event.id %}"><i class="bi bi-download"></i> Reports &amp; exports</a>
+      </div>
+      <hr>
+      <div class="tb-card-title mb-2"><i class="bi bi-activity"></i> Recent activity</div>
+      {% for a in recent %}<div class="small mb-1"><span class="text-muted">{{ a.created_at|time:"H:i:s" }}</span> {{ a.message }}</div>{% empty %}<div class="small text-muted">No activity yet.</div>{% endfor %}
+    </div></div>
+  </div>
+  {% for t in teams %}
+  <div class="col-md-4">
+    <div class="tb-team-card" style="--team:{{ t.color }}">
+      <div class="banner">{% team_logo t 64 %}</div>
+      <div class="p-3 pt-4 mt-2">
+        <div class="d-flex justify-content-between align-items-start">
+          <div><div class="fw-bold fs-5 tb-display">{{ t.name }}</div><div class="text-muted small">{% if t.captain %}Captain: {{ t.captain.name }}{% else %}<span class="text-danger">No captain</span>{% endif %}</div></div>
+          <span class="tb-badge" style="background:{{ t.color|rgba:'.15' }};color:{{ t.color }}">{{ t.n }}/{{ t.member_capacity }}</span>
+        </div>
+        <div class="d-flex justify-content-between mt-3 small"><span>Available <b class="tb-num">{{ t.available_points }}</b></span><span>Reserved <b class="tb-num">{{ t.reserved_points }}</b></span><span>Spent <b class="tb-num">{{ t.spent_points }}</b></span></div>
+        <div class="tb-progress mt-2" style="--bar:{{ t.color }}"><span style="width:{{ t.spent_points|pct:t.initial_budget }}%"></span></div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+{% block page_scripts %}
+{% if event %}
+<script src="{% static 'vendor/chart.umd.js' %}"></script>
+<script>
+(function(){
+  const teams = [{% for t in teams %}{name:"{{ t.name|escapejs }}", color:"{{ t.color }}", spent:{{ t.spent_points }}, reserved:{{ t.reserved_points }}, available:{{ t.available_points }}}{% if not forloop.last %},{% endif %}{% endfor %}];
+  const muted = getComputedStyle(document.documentElement).getPropertyValue('--tb-muted') || '#64748b';
+  new Chart(document.getElementById('budgetChart'), {
+    type: 'bar',
+    data: { labels: teams.map(t => t.name), datasets: [
+      { label: 'Spent', data: teams.map(t => t.spent), backgroundColor: teams.map(t => t.color), borderRadius: 8 },
+      { label: 'Reserved', data: teams.map(t => t.reserved), backgroundColor: '#f5c542', borderRadius: 8 },
+      { label: 'Available', data: teams.map(t => t.available), backgroundColor: 'rgba(100,116,139,.25)', borderRadius: 8 } ] },
+    options: { indexAxis: 'y', responsive: true, plugins: { legend: { labels: { color: muted } } },
+      scales: { x: { stacked: true, ticks: { color: muted }, grid: { color: 'rgba(100,116,139,.12)' } }, y: { stacked: true, ticks: { color: muted }, grid: { display: false } } } }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

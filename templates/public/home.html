@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Live auctions{% endblock %}
+{% block head %}<link href="{% static 'css/arena.css' %}" rel="stylesheet">{% endblock %}
+{% block body_class %}tb-arena{% endblock %}
+{% block body %}
+<div class="results" style="max-width:1100px;margin:0 auto">
+  <div class="d-flex align-items-center gap-3 mb-5">
+    <img src="{% static 'img/logo.svg' %}" width="48" height="48" alt="">
+    <div class="live-brand"><span class="wordmark">Team<b>Bid</b></span></div>
+    <a href="{% url 'accounts:login' %}" class="btn btn-light ms-auto rounded-pill px-4 fw-bold"><i class="bi bi-person-lock"></i> Captain / Admin login</a>
+  </div>
+  <div class="results-hero text-start">
+    <div class="eyebrow">Live auction &amp; team allocation</div>
+    <h1 style="text-align:left">Where teams are built – live.</h1>
+  </div>
+  <div class="row g-3">
+    {% for ev in events %}
+    <div class="col-md-6">
+      <a href="{% if ev.status == 'completed' %}{% url 'auctions:results' ev.slug %}{% else %}{% url 'auctions:live' ev.slug %}{% endif %}" class="glass d-block p-4 text-decoration-none text-white h-100">
+        <span class="live-pill {% if ev.status == 'live' %}on{% elif ev.status == 'paused' %}paused{% else %}done{% endif %}">{{ ev.get_status_display }}</span>
+        <h3 class="tb-display fw-bold mt-3 mb-1">{{ ev.name }}</h3>
+        <div class="muted">{{ ev.venue|default:"" }}</div>
+        <div class="mt-3 fw-semibold">{% if ev.status == 'completed' %}View final teams <i class="bi bi-trophy"></i>{% else %}Watch live <i class="bi bi-arrow-right"></i>{% endif %}</div>
+      </a>
+    </div>
+    {% empty %}
+    <div class="col-12"><div class="glass p-5 text-center muted"><i class="bi bi-hourglass-split fs-1 d-block mb-2"></i>No auction is live right now.
+      {% for d in drafts %}<div class="mt-3"><a class="link-light" href="{% url 'auctions:live' d.slug %}">{{ d.name }}</a> – starting soon</div>{% endfor %}
+    </div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
